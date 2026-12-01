@@ -1,0 +1,166 @@
+<!DOCTYPE html>
+<html lang="fr">
+
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>iPad Show Control - Accueil</title>
+  <style>
+    * {
+      margin: 0;
+      padding: 0;
+      box-sizing: border-box;
+    }
+
+    html,
+    body {
+      font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+      background: linear-gradient(135deg, #1a1a2e 0%, #16213e 100%);
+      color: #fff;
+      min-height: 100vh;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 2rem;
+    }
+
+    .container {
+      max-width: 800px;
+      text-align: center;
+    }
+
+    h1 {
+      font-size: 3rem;
+      margin-bottom: 0.5rem;
+      text-shadow: 0 2px 10px rgba(0, 0, 0, 0.3);
+    }
+
+    p {
+      font-size: 1.1rem;
+      color: #aaa;
+      margin-bottom: 3rem;
+      line-height: 1.6;
+    }
+
+    .buttons {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+      gap: 1.5rem;
+      margin-bottom: 3rem;
+    }
+
+    .btn {
+      padding: 1.5rem;
+      border: none;
+      border-radius: 10px;
+      font-size: 1.1rem;
+      font-weight: 600;
+      cursor: pointer;
+      transition: all 0.3s;
+      text-decoration: none;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 0.5rem;
+    }
+
+    .btn-admin {
+      background: #4a9eff;
+      color: #000;
+    }
+
+    .btn-admin:hover {
+      background: #5ba7ff;
+      transform: translateY(-5px);
+      box-shadow: 0 10px 30px rgba(74, 158, 255, 0.4);
+    }
+
+    .btn-display {
+      background: #50c878;
+      color: #000;
+    }
+
+    .btn-display:hover {
+      background: #60d888;
+      transform: translateY(-5px);
+      box-shadow: 0 10px 30px rgba(80, 200, 120, 0.4);
+    }
+
+    .info {
+      background: rgba(255, 255, 255, 0.05);
+      border-left: 3px solid #4a9eff;
+      padding: 1.5rem;
+      border-radius: 6px;
+      text-align: left;
+      font-size: 0.95rem;
+      line-height: 1.8;
+    }
+
+    .info h3 {
+      color: #4a9eff;
+      margin-bottom: 0.5rem;
+    }
+
+    .info ul {
+      list-style: none;
+      padding-left: 1rem;
+    }
+
+    .info li:before {
+      content: "▸ ";
+      color: #4a9eff;
+    }
+  </style>
+</head>
+
+<body>
+  <div class="container">
+    <h1>🎬 iPad Show Control</h1>
+    <p>Système de contrôle en temps réel pour spectacles</p>
+
+    <div class="buttons">
+      <a href="/admin" class="btn btn-admin">🎛️ Admin Panel</a>
+      <a href="/mobile" class="btn btn-admin">📱 Mobile Control</a>
+      <a href="/dashboard" class="btn btn-admin">📊 Dashboard</a>
+      <a href="/editor" class="btn btn-admin">✏️ Scene Editor</a>
+      <a href="/display/1" class="btn btn-display">🖥️ Display 1</a>
+    </div>
+
+    <div class="info">
+      <h3>📋 Interfaces disponibles</h3>
+      <ul>
+        <li><a href="/admin" style="color: #4a9eff;">Admin Panel</a> - Contrôle complet avec clavier</li>
+        <li><a href="/mobile" style="color: #4a9eff;">Mobile Control</a> - Interface tactile optimisée</li>
+        <li><a href="/dashboard" style="color: #4a9eff;">Dashboard</a> - Monitoring en temps réel</li>
+        <li><a href="/editor" style="color: #4a9eff;">Scene Editor</a> - Créer/éditer des scènes</li>
+        <li><a href="/display/1" style="color: #4a9eff;">Display 1</a> - Écran iPad 1</li>
+        <li><a href="/display/2" style="color: #4a9eff;">Display 2</a> - Écran iPad 2</li>
+        <li><a href="/display/3" style="color: #4a9eff;">Display 3</a> - Écran iPad 3</li>
+      </ul>
+
+      <h3 style="margin-top: 1rem;">🚀 Raccourcis clavier (Admin Panel)</h3>
+      <ul>
+        <li><strong>1-9</strong> - Déclencher les scènes 1-9</li>
+        <li><strong>T</strong> - Tester la synchronisation</li>
+        <li><strong>ESPACE</strong> - Fallback d'urgence</li>
+      </ul>
+
+      <h3 style="margin-top: 1rem;">✨ Nouvelles fonctionnalités</h3>
+      <ul>
+        <li>📊 <strong>Dashboard:</strong> Monitoring des devices en temps réel</li>
+        <!-- Audio sync removed per user request -->
+        <li>✏️ <strong>Scene Editor:</strong> Créer des scènes visuellement</li>
+        <li>📱 <strong>Mobile Admin:</strong> Contrôle depuis un téléphone</li>
+        <li>🧪 <strong>Test Sync:</strong> Cycle automatique pour tester la synchronisation</li>
+        <li>⌨️ <strong>Raccourcis clavier:</strong> Déclencher rapidement les scènes</li>
+      </ul>
+    </div>
+    <!-- FOOTER -->
+    <div class="footer">
+      <p>Site crée par <a href="https://ayox.dev/" style="color: white;">RIGOLET Ilïas</a></p>
+    </div>
+  </div>
+
+</body>
+
+</html>

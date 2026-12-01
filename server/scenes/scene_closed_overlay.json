@@ -1,0 +1,23 @@
+{
+  "id": "scene_closed_overlay",
+  "label": "Closed (Overlay)",
+  "category": "Début/Fin",
+  "description": "Fermeture avec animation volet du haut vers le bas par-dessus le contenu actuel",
+  "devices": {
+    "1": {
+      "type": "overlay-image",
+      "src": "/assets/images/close.png",
+      "duration": 1500
+    },
+    "2": {
+      "type": "overlay-image",
+      "src": "/assets/images/close.png",
+      "duration": 1500
+    },
+    "3": {
+      "type": "overlay-image",
+      "src": "/assets/images/close.png",
+      "duration": 1500
+    }
+  }
+}

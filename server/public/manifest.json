@@ -1,0 +1,16 @@
+{
+  "name": "iPad Display",
+  "short_name": "Display",
+  "start_url": "/display/1",
+  "display": "fullscreen",
+  "orientation": "any",
+  "background_color": "#000000",
+  "theme_color": "#000000",
+  "icons": [
+    {
+      "src": "/assets/fallback.svg",
+      "sizes": "any",
+      "type": "image/svg+xml"
+    }
+  ]
+}

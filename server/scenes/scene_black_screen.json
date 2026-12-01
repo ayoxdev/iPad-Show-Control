@@ -1,0 +1,20 @@
+{
+  "id": "scene_black_screen",
+  "label": "Écran Noir",
+  "category": "Transitions",
+  "description": "Affiche un écran noir (transition ou pause)",
+  "devices": {
+    "1": {
+      "type": "color",
+      "value": "#000000"
+    },
+    "2": {
+      "type": "color",
+      "value": "#000000"
+    },
+    "3": {
+      "type": "color",
+      "value": "#000000"
+    }
+  }
+}

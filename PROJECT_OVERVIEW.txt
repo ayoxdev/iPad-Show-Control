@@ -1,0 +1,54 @@
+iPad Show Control — aperçu projet
+=================================
+
+But
+---
+Piloter plusieurs iPads (pages /display/N) depuis un PC de régie,
+en envoyant des scènes synchronisées (couleur, texte, image, vidéo, overlay).
+
+
+Stack
+-----
+- Node.js (ES modules)
+- Express (HTTP + fichiers statiques)
+- Socket.IO (temps réel)
+- Front : HTML/JS dans server/public/
+
+
+Démarrage
+---------
+  npm install
+  npm start
+
+Port par défaut : 9326 (server/config.js ou variable d'environnement PORT)
+
+
+URLs
+----
+  /            accueil
+  /admin       régie PC
+  /mobile      régie tactile
+  /dashboard   monitoring
+  /editor      édition de scènes
+  /display/N   écran numéro N
+
+
+Repo vs local
+-------------
+Versionné :
+  - code + docs
+  - scènes de test / démo
+  - fallback.svg, close.jpg
+
+Local seulement (gitignore) :
+  - scènes spectacle scene_a*, scene_b*, scene_coucou
+  - vidéos et images associées
+
+
+Doc
+---
+  START_HERE.md   → premier lancement
+  README.md       → vue d'ensemble
+  QUICKSTART.md   → installation réseau / test
+  API.md          → REST + WebSocket
+  EXAMPLES.md     → curl et JSON

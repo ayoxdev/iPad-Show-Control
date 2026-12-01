@@ -1,0 +1,10 @@
+{
+  "devices": [
+    { "id": 1, "label": "Device 1", "description": "1" },
+    { "id": 2, "label": "Device 2", "description": "2" },
+    { "id": 3, "label": "Device 3", "description": "3" }
+  ],
+  "fallbackImage": "/assets/fallback.svg",
+  "connectionTimeout": null,
+  "pingInterval": 9326
+}

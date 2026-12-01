@@ -1,0 +1,30 @@
+# Dependencies
+node_modules/
+
+# OS / editor
+.DS_Store
+**/.DS_Store
+
+# Custom spectacle scenes (keep local only)
+# Note: avoid scene_b*.json — it would also match scene_black_screen / scene_blue
+server/scenes/scene_a[0-9]*.json
+server/scenes/scene_b[0-9]*.json
+
+# Custom spectacle media linked to scene_a / scene_b (keep local only)
+server/public/assets/images/A[0-9]*.jpeg
+server/public/assets/images/A[0-9]*.jpg
+server/public/assets/images/A[0-9]*.png
+server/public/assets/images/B[0-9]*.jpeg
+server/public/assets/images/B[0-9]*.jpg
+server/public/assets/images/B[0-9]*.png
+server/public/assets/videos/a[0-9]*.mp4
+server/public/assets/videos/A[0-9]*.mp4
+server/public/assets/videos/b[0-9]*.mp4
+server/public/assets/videos/B[0-9]*.mp4
+
+# Custom / demo media and scenes (keep local only)
+server/scenes/scene_coucou.json
+server/public/assets/images/close.png
+server/public/assets/videos/*
+!server/public/assets/videos/.gitkeep
+server/public/assets/iPad/

@@ -1,0 +1,20 @@
+{
+  "id": "scene_blue",
+  "label": "Bleue",
+  "category": "Transitions",
+  "description": "Bleu",
+  "devices": {
+    "1": {
+      "type": "color",
+      "value": "#0000FF"
+    },
+    "2": {
+      "type": "color",
+      "value": "#0000FF"
+    },
+    "3": {
+      "type": "color",
+      "value": "#0000FF"
+    }
+  }
+}

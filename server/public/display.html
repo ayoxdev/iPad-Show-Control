@@ -1,0 +1,1068 @@
+    /**
+     * Anime overlay-shutter séquentiellement sur une liste de displays
+     * @param {Array} displayList - Liste des objets {src, duration}
+     */
+    async animateOverlayShutterSequence(displayList) {
+      for (const item of displayList) {
+        await this._animateOverlayShutter(item.src, item.duration);
+      }
+    }
+
+    /**
+     * Anime overlay-shutter sur un display et attend la fin
+     * @param {string} src - source image
+     * @param {number} duration - durée animation
+     */
+    _animateOverlayShutter(src, duration) {
+      return new Promise((resolve) => {
+        this.displayOverlayImage(src, duration);
+        const overlay = document.querySelector('.overlay-shutter');
+        if (!overlay) return resolve();
+        // Attendre la fin de l'animation d'entrée
+        overlay.addEventListener('transitionend', () => {
+          // Animation entrée terminée, lancer sortie
+          this._exitOverlayThenShow({ type: 'image', src });
+          // Attendre la fin de l'animation de sortie
+          overlay.addEventListener('transitionend', () => {
+            resolve();
+          }, { once: true });
+        }, { once: true });
+      });
+    }
+<!DOCTYPE html>
+<html lang="fr">
+
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport"
+    content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
+  <meta name="theme-color" content="#000000" id="themeColorMeta" />
+  <!-- Web App mode: hides Safari UI + iOS status bar (time, battery) -->
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+  <meta name="mobile-web-app-capable" content="yes" />
+  <!-- Dynamic manifest set by script below based on device ID -->
+  <link rel="manifest" href="/manifest/1.json" id="manifestLink" />
+  <script>
+    // Set correct manifest URL based on device ID from URL path
+    (function() {
+      var m = window.location.pathname.match(/\/display\/(\d+)/);
+      if (m) document.getElementById('manifestLink').href = '/manifest/' + m[1] + '.json';
+    })();
+  </script>
+  <title>iPad Display</title>
+  <style>
+    * {
+      margin: 0;
+      padding: 0;
+      box-sizing: border-box;
+    }
+
+    html,
+    body {
+      width: 100%;
+      height: 100vh;
+      height: 100dvh;
+      background: #000;
+      font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+      overflow: hidden;
+      /* Extend into iOS safe areas (notch, home indicator) */
+      padding: env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left);
+      padding: 0;
+    }
+
+    body.fullscreen {
+      position: fixed;
+      top: 0;
+      left: 0;
+      right: 0;
+      bottom: 0;
+      width: 100%;
+      height: 100%;
+    }
+
+    /* Conteneur principal */
+    .display-container {
+      width: 100vw;
+      height: 100vh;
+      height: 100dvh;
+      position: fixed;
+      top: 0;
+      left: 0;
+      right: 0;
+      bottom: 0;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      background: #000;
+      z-index: 1;
+    }
+
+    /* Image */
+    .display-container img {
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+      background: #000;
+    }
+
+    /* Vidéo */
+    .display-container video {
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+      background: #000;
+    }
+
+    /* Couleur (fond) */
+    .display-container .color-bg {
+      width: 100%;
+      height: 100%;
+    }
+
+    /* Texte */
+    .display-container .text-content {
+      width: 100%;
+      height: 100%;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      text-align: center;
+      color: white;
+      font-size: 4rem;
+      font-weight: 300;
+      padding: 2rem;
+      word-wrap: break-word;
+      overflow: hidden;
+    }
+
+    /* Status bar (connexion) - hidden by default for full screen */
+    .status-bar {
+      position: fixed;
+      top: 0;
+      left: 0;
+      right: 0;
+      height: 30px;
+      background: rgba(0, 0, 0, 0.7);
+      color: white;
+      display: none;
+      align-items: center;
+      justify-content: space-between;
+      padding: 0 1rem;
+      font-size: 0.7rem;
+      z-index: 9999;
+      font-family: monospace;
+    }
+
+    .status-bar.disconnected {
+      display: flex;
+    }
+
+    .status-bar.connected {
+      display: none;
+      background: #000;
+    }
+
+    .status-bar.disconnected {
+      background: rgba(100, 0, 0, 0.7);
+    }
+
+    .status-indicator {
+      display: inline-block;
+      width: 8px;
+      height: 8px;
+      border-radius: 50%;
+      margin-right: 0.5rem;
+      background: red;
+    }
+
+    .status-bar.connected .status-indicator {
+      background: lime;
+      animation: pulse 1s infinite;
+    }
+
+    @keyframes pulse {
+
+      0%,
+      100% {
+        opacity: 1;
+      }
+
+      50% {
+        opacity: 0.5;
+      }
+    }
+
+    /* Fallback image animée */
+    .fallback-overlay {
+      position: absolute;
+      top: 0;
+      left: 0;
+      width: 100%;
+      height: 100%;
+      background: rgba(0, 0, 0, 0.3);
+      display: none;
+      align-items: center;
+      justify-content: center;
+      z-index: 100;
+    }
+
+    .fallback-overlay.active {
+      display: flex;
+    }
+
+    .fallback-text {
+      color: rgba(255, 255, 255, 0.5);
+      font-size: 2rem;
+      text-align: center;
+    }
+
+    /* FOOTER - hidden for fullscreen display */
+    .footer {
+      display: none;
+    }
+
+    /* Overlay volet (shutter top-to-bottom) */
+    .overlay-shutter {
+      position: fixed;
+      top: 0;
+      left: 0;
+      width: 100%;
+      height: 100%;
+      z-index: 1000;
+      transform: translateY(-100%);
+      will-change: transform;
+    }
+
+    .overlay-shutter.transitioning {
+      transition: transform var(--shutter-duration, 1s) ease-in-out;
+    }
+
+    .overlay-shutter img {
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+      display: block;
+    }
+  </style>
+</head>
+
+<body>
+  <!-- Barre de statut (affichée en dev, cachée en prod via CSS si besoin) -->
+  <div class="status-bar disconnected" id="statusBar">
+    <div>
+      <span class="status-indicator"></span>
+      <span id="statusText">Connexion...</span>
+    </div>
+    <div id="debugInfo" style="opacity: 0.6;"></div>
+  </div>
+
+  <!-- Conteneur d'affichage -->
+  <div class="display-container" id="displayContainer"></div>
+
+  <!-- Overlay fallback -->
+  <div class="fallback-overlay" id="fallbackOverlay">
+    <!-- <div class="fallback-text">⚠ Pas de signal</div> -->
+  </div>
+
+  <!-- Charger Socket.IO EN PREMIER -->
+  <script src="/socket.io/socket.io.js"></script>
+
+  <script>
+    /**
+     * CLIENT DISPLAY - iPad
+     * 
+     * Ce client se connecte au serveur via WebSocket et affiche le contenu
+     * envoyé dynamiquement. En cas de perte de connexion, affiche une image
+     * de fallback stockée localement (via Service Worker).
+     */
+
+    class DisplayClient {
+      constructor() {
+        this.deviceId = this.getDeviceIdFromURL();
+        this.socket = null;
+        this.currentContent = null;
+        this.fallbackTimeout = null;
+        this.connectionTimeout = null;
+        this.containerEl = document.getElementById('displayContainer');
+        this.statusBar = document.getElementById('statusBar');
+        this.statusText = document.getElementById('statusText');
+        this.debugInfo = document.getElementById('debugInfo');
+        this.fallbackOverlay = document.getElementById('fallbackOverlay');
+
+        // Configuration
+        this.FALLBACK_IMAGE = '/assets/fallback.svg';
+        this.FALLBACK_TIMEOUT = 30000; // 30 secondes
+        this.PING_INTERVAL = 5000;     // 5 secondes
+        this.CONNECTION_TIMEOUT = 10000; // 10 secondes
+        this.WATCHDOG_INTERVAL = 8000;  // 8s - si pas de pong en 8s, forcer reconnexion
+        this.RECONNECT_GRACE_PERIOD = 3000; // 3s avant d'afficher le fallback sur déconnexion
+
+        // Watchdog state
+        this._lastPongTime = 0;
+        this._watchdogTimer = null;
+        this._pingTimer = null;
+        this._reconnectGraceTimer = null;
+        this._isReconnecting = false;
+        this._connectionAttempts = 0;
+
+        // Preload cache: stores preloaded elements (images, videos) by src
+        this._preloadCache = {};
+        // Track overlay state
+        this._overlayActive = false;
+        this._overlayDuration = 1000;
+        // Hidden container for preloading offscreen
+        this._preloadContainer = document.createElement('div');
+        this._preloadContainer.style.cssText = 'position:absolute;top:-9999px;left:-9999px;width:1px;height:1px;overflow:hidden;pointer-events:none;';
+        document.body.appendChild(this._preloadContainer);
+
+        this.init();
+      }
+
+      /**
+       * Extraire l'ID du device depuis l'URL
+       */
+      getDeviceIdFromURL() {
+        const match = window.location.pathname.match(/\/display\/(\d+)/);
+        return match ? match[1] : '1';
+      }
+
+      /**
+       * Initialisation
+       */
+      async init() {
+        // Demander le fullscreen (iOS)
+        this.requestFullscreen();
+
+        // Enregistrer le Service Worker pour le cache
+        if ('serviceWorker' in navigator) {
+          try {
+            await navigator.serviceWorker.register('/sw.js');
+            console.log('✓ Service Worker registered');
+          } catch (err) {
+            console.error('✗ Service Worker registration failed:', err);
+          }
+        }
+
+        // Se connecter au serveur
+        this.connect();
+
+        // ==========================================
+        // iOS/iPad VISIBILITY & WAKE HANDLING
+        // ==========================================
+        // When iPad goes to sleep, switches apps, or Safari puts the tab
+        // in the background, WebSocket connections silently die.
+        // We detect visibility changes and force reconnect on wake.
+
+        document.addEventListener('visibilitychange', () => {
+          if (document.visibilityState === 'visible') {
+            console.log('👁 Page became visible - checking connection...');
+            this._handleWakeUp();
+          } else {
+            console.log('😴 Page hidden - connection may drop');
+          }
+        });
+
+        // iOS-specific: pageshow fires when returning via back/forward cache  
+        window.addEventListener('pageshow', (event) => {
+          if (event.persisted) {
+            console.log('📱 Page restored from bfcache - forcing reconnect');
+            this._handleWakeUp();
+          }
+        });
+
+        // iOS: focus event also fires when returning to the tab/app
+        window.addEventListener('focus', () => {
+          console.log('🔍 Window focused - checking connection...');
+          this._handleWakeUp();
+        });
+
+        // Online/offline events for network changes (WiFi drops etc.)
+        window.addEventListener('online', () => {
+          console.log('📶 Network came online - reconnecting...');
+          this._forceReconnect();
+        });
+
+        window.addEventListener('offline', () => {
+          console.log('📵 Network offline');
+          this.updateStatus('disconnected', 'Réseau indisponible');
+        });
+
+        // Prevent iOS from unloading the page
+        window.addEventListener('beforeunload', (e) => {
+          e.preventDefault();
+          e.returnValue = '';
+        });
+      }
+
+      /**
+       * Demander le fullscreen (iOS)
+       */
+      requestFullscreen() {
+        document.body.classList.add('fullscreen');
+
+        // Demander le fullscreen au premier tap (requis sur iOS)
+        const enterFullscreen = async () => {
+          try {
+            const elem = document.documentElement;
+            if (elem.requestFullscreen) {
+              await elem.requestFullscreen({ navigationUI: 'hide' });
+            }
+          } catch (err) {
+            console.warn('Fullscreen request failed:', err);
+          }
+          document.removeEventListener('touchstart', enterFullscreen);
+        };
+
+        document.addEventListener('touchstart', enterFullscreen, { once: true });
+      }
+
+      /**
+       * Se connecter au serveur via WebSocket
+       */
+      connect() {
+        // Clean up any existing socket
+        this._stopTimers();
+        if (this.socket) {
+          try {
+            this.socket.removeAllListeners();
+            this.socket.close();
+          } catch (e) { /* ignore */ }
+          this.socket = null;
+        }
+
+        console.log('🔌 Connexion WebSocket à:', window.location.origin, '(device:', this.deviceId, ')');
+
+        this.socket = io(window.location.origin, {
+          auth: { deviceId: this.deviceId },
+          query: { deviceId: this.deviceId },  // Also send as query for compat
+          reconnection: true,
+          reconnectionDelay: 500,              // Start reconnecting after 500ms
+          reconnectionDelayMax: 3000,          // Max 3s between reconnect attempts
+          reconnectionAttempts: Infinity,      // Never stop trying
+          timeout: this.CONNECTION_TIMEOUT,    // Connection timeout
+          transports: ['polling', 'websocket'], // Polling first = reliable on iOS Safari, then upgrade
+          upgrade: true,                       // Allow upgrade to websocket after polling connects
+          forceNew: true,                      // Ensure a fresh connection
+          withCredentials: false,              // No cookies needed
+          rememberUpgrade: true,               // Remember if websocket worked before
+        });
+
+        // ---- Connection events ----
+        this.socket.on('connect', () => {
+          console.log('✅ Socket connected:', this.socket.id);
+          this._connectionAttempts = 0;
+          this._isReconnecting = false;
+          this.onConnected();
+          this._startTimers();
+        });
+
+        this.socket.on('disconnect', (reason) => {
+          console.warn('❌ Socket disconnected:', reason);
+          this._stopTimers();
+          this.onDisconnected(reason);
+        });
+
+        this.socket.on('content-update', (data) => this.onContentUpdate(data));
+        this.socket.on('preload', (data) => this.onPreload(data));
+        this.socket.on('fallback', () => this.showFallback());
+        this.socket.on('pong', () => this.onPong());
+        this.socket.on('pong-measure', (data) => this._onPongMeasure(data));
+
+        // ---- Error & reconnect events ----
+        this.socket.on('connect_error', (err) => {
+          this._connectionAttempts++;
+          console.error('❌ Erreur connexion WebSocket:', err.message, '(attempt:', this._connectionAttempts, ')');
+          this.updateStatus('disconnected', `Erreur connexion (${this._connectionAttempts})`);
+          
+          // After many failures, force a full page reload as last resort
+          if (this._connectionAttempts > 20) {
+            console.error('🔄 Too many failures, reloading page...');
+            window.location.reload();
+          }
+        });
+
+        this.socket.on('reconnect_attempt', (attempt) => {
+          this._isReconnecting = true;
+          console.log('🔁 Reconnect attempt', attempt);
+          this.updateStatus('disconnected', `Reconnexion ${attempt}...`);
+        });
+
+        this.socket.on('reconnect', (attempt) => {
+          console.log('✅ Reconnected after', attempt, 'attempts');
+          this._isReconnecting = false;
+          this._connectionAttempts = 0;
+        });
+
+        this.socket.on('reconnect_error', (err) => {
+          console.warn('⚠ Reconnect error:', err.message);
+        });
+
+        this.socket.on('reconnect_failed', () => {
+          console.error('❌ Reconnect failed - will force full reconnect');
+          this.updateStatus('disconnected', 'Reconnexion échouée');
+          // Force a complete new connection after a short delay
+          setTimeout(() => this._forceReconnect(), 2000);
+        });
+
+        this.socket.on('error', (err) => {
+          console.error('❌ Erreur Socket.IO:', err);
+        });
+      }
+
+      /**
+       * Start ping + watchdog timers
+       */
+      _startTimers() {
+        this._stopTimers();
+        this._lastPongTime = Date.now();
+
+        // Ping interval
+        this._pingTimer = setInterval(() => this.ping(), this.PING_INTERVAL);
+
+        // Watchdog: if no pong received in WATCHDOG_INTERVAL, force reconnect
+        this._watchdogTimer = setInterval(() => {
+          const elapsed = Date.now() - this._lastPongTime;
+          if (elapsed > this.WATCHDOG_INTERVAL) {
+            console.warn(`⏱ Watchdog: no pong for ${elapsed}ms — forcing reconnect`);
+            this._forceReconnect();
+          }
+        }, this.WATCHDOG_INTERVAL);
+      }
+
+      /**
+       * Stop all timers
+       */
+      _stopTimers() {
+        if (this._pingTimer) { clearInterval(this._pingTimer); this._pingTimer = null; }
+        if (this._watchdogTimer) { clearInterval(this._watchdogTimer); this._watchdogTimer = null; }
+        if (this._reconnectGraceTimer) { clearTimeout(this._reconnectGraceTimer); this._reconnectGraceTimer = null; }
+      }
+
+      /**
+       * Handle wake-up from iOS sleep / visibility change
+       */
+      _handleWakeUp() {
+        if (!this.socket || !this.socket.connected) {
+          console.log('📱 Wake: socket not connected, forcing reconnect');
+          this._forceReconnect();
+        } else {
+          // Socket thinks it's connected, but iOS may have silently killed it
+          // Send a test ping and if no pong within 3s, force reconnect
+          console.log('📱 Wake: socket appears connected, verifying with ping...');
+          const testTime = Date.now();
+          this._lastPongTime = testTime; // Reset to avoid immediate watchdog trigger
+          this.ping();
+
+          setTimeout(() => {
+            // If lastPongTime hasn't been updated since our test ping, connection is dead
+            if (this._lastPongTime <= testTime) {
+              console.warn('📱 Wake: no pong received after wake, forcing reconnect');
+              this._forceReconnect();
+            } else {
+              console.log('📱 Wake: connection verified OK');
+            }
+          }, 3000);
+        }
+      }
+
+      /**
+       * Force a complete reconnection (destroy + create new socket)
+       */
+      _forceReconnect() {
+        if (this._isReconnecting) {
+          console.log('🔄 Already reconnecting, skipping');
+          return;
+        }
+        this._isReconnecting = true;
+        console.log('🔄 Force reconnect...');
+        this.updateStatus('disconnected', 'Reconnexion...');
+        
+        // Full disconnect + new connection
+        this.connect();
+      }
+
+      /**
+       * Handle pong-measure response (latency tracking)
+       */
+      _onPongMeasure(data) {
+        this._lastPongTime = Date.now();
+        this._connectionAttempts = 0;
+        // Update status with latency info if available
+        if (data && data.ping !== null && data.ping !== undefined) {
+          this.updateStatus('connected', `Connecté (${data.ping}ms)`);
+        }
+      }
+
+      /**
+       * Connexion établie
+       */
+      onConnected() {
+        console.log('✓ Connected to server');
+        this.updateStatus('connected', 'Connecté');
+        this.clearFallbackTimeout();
+        clearTimeout(this.connectionTimeout);
+        if (this._reconnectGraceTimer) {
+          clearTimeout(this._reconnectGraceTimer);
+          this._reconnectGraceTimer = null;
+        }
+        this.fallbackOverlay.classList.remove('active');
+        this._lastPongTime = Date.now();
+
+        // Ensure browser top UI uses dark/black theme when connected
+        const meta = document.getElementById('themeColorMeta') || document.querySelector('meta[name="theme-color"]');
+        if (meta) meta.setAttribute('content', '#000000');
+
+        // If we had content before reconnect, it should be re-sent by the server
+        // (the server sends lastContent on device connect)
+      }
+
+      /**
+       * Déconnecté du serveur
+       */
+      onDisconnected(reason) {
+        console.log('✗ Disconnected from server:', reason);
+        this.updateStatus('disconnected', 'Déconnecté');
+
+        // Grace period: don't show fallback immediately, give reconnection a chance
+        if (this._reconnectGraceTimer) clearTimeout(this._reconnectGraceTimer);
+        this._reconnectGraceTimer = setTimeout(() => {
+          // Only show fallback if still not connected after grace period
+          if (!this.socket || !this.socket.connected) {
+            console.log('⏱ Grace period expired, still disconnected → showing fallback');
+            this.showFallback();
+          }
+        }, this.RECONNECT_GRACE_PERIOD);
+
+        // If server initiated disconnect (not a transport issue), force reconnect
+        if (reason === 'io server disconnect' || reason === 'io client disconnect') {
+          console.log('🔄 Server/client initiated disconnect — reconnecting...');
+          setTimeout(() => this._forceReconnect(), 1000);
+        }
+
+        this.activateFallbackTimeout();
+      }
+
+      /**
+       * Mise à jour du contenu reçue
+       */
+      onContentUpdate(data) {
+        console.log('📦 Content update:', data);
+        this.currentContent = data;
+        this.clearFallbackTimeout();
+        this.fallbackOverlay.classList.remove('active');
+
+
+
+        // Ne pas fermer l'overlay automatiquement lors d'un changement de scène
+        // L'overlay ne doit être retiré que sur réception explicite d'un type 'overlay-outro'
+        // Mais on stocke le contenu à appliquer après la disparition de l'overlay
+        if (this._overlayActive && data.type !== 'overlay-image' && data.type !== 'overlay-outro') {
+          this._pendingContentAfterOverlay = data;
+          return;
+        }
+
+        this._applyContent(data);
+
+        // Re-activer le timeout fallback
+        //this.activateFallbackTimeout();
+      }
+
+      /**
+       * Apply content to the display (no overlay logic)
+       */
+      async _applyContent(data) {
+        // Animation séquentielle uniquement pour la scène closed_overlay
+        if (data.scene === 'closed_overlay' && Array.isArray(data.overlays) && data.overlays.length > 0) {
+          await this.animateOverlayShutterSequence(data.overlays);
+          return;
+        }
+        switch (data.type) {
+          case 'image':
+            this.displayImage(data.src);
+            break;
+          case 'video':
+            this.displayVideo(data.src, data.duration);
+            break;
+          case 'color':
+            this.displayColor(data.value);
+            break;
+          case 'text':
+            this.displayText(data.value);
+            break;
+          case 'overlay-image':
+            this.displayOverlayImage(data.src, data.duration);
+            break;
+          case 'overlay-outro':
+            this.exitOverlayOnly(data.duration);
+            break;
+          default:
+            this.showFallback();
+        }
+      }
+
+    /**
+     * Déclenche uniquement la remontée de l'overlay (slide up), sans changer le contenu dessous
+     */
+    exitOverlayOnly(duration) {
+      console.log('[overlay-outro] Reçu, duration:', duration);
+      const overlay = document.querySelector('.overlay-shutter');
+      if (overlay) {
+        // Appliquer le contenu en attente SOUS l'overlay juste avant la remontée
+        if (this._pendingContentAfterOverlay) {
+          console.log('[overlay-outro] Application du contenu en attente sous l\'overlay (juste avant la remontée):', this._pendingContentAfterOverlay);
+          const data = this._pendingContentAfterOverlay;
+          this._pendingContentAfterOverlay = null;
+          this._applyContent(data);
+        } else {
+          console.log('[overlay-outro] Aucun contenu en attente à appliquer avant la remontée');
+        }
+        overlay.classList.add('transitioning');
+        void overlay.offsetHeight;
+        overlay.style.transform = 'translateY(-100%)';
+        // Nettoyage après la transition
+        const cleanup = () => {
+          if (document.body.contains(overlay)) {
+            overlay.remove();
+          }
+          this._overlayActive = false;
+        };
+        overlay.addEventListener('transitionend', cleanup, { once: true });
+        setTimeout(cleanup, (duration || 1000) + 500);
+      } else {
+        console.warn('[overlay-outro] Aucun overlay trouvé');
+        // Si pas d'overlay, appliquer tout de suite le contenu en attente
+        if (this._pendingContentAfterOverlay) {
+          console.log('[overlay-outro] Application immédiate du contenu en attente (pas d\'overlay):', this._pendingContentAfterOverlay);
+          const data = this._pendingContentAfterOverlay;
+          this._pendingContentAfterOverlay = null;
+          this._applyContent(data);
+        } else {
+          console.log('[overlay-outro] Aucun contenu en attente à appliquer');
+        }
+      }
+    }
+
+      /**
+       * Animate overlay out (slide up), then reveal new content underneath
+       */
+      _exitOverlayThenShow(data) {
+        const overlay = document.querySelector('.overlay-shutter');
+
+        // First, put the new content into the main container UNDER the overlay
+        this._applyContent(data);
+
+        if (overlay) {
+          console.log('🎥 Starting overlay exit animation (slide up)');
+          // Ensure transition class is set
+          overlay.classList.add('transitioning');
+          // Force reflow so the transition starts from current position
+          void overlay.offsetHeight;
+          // Slide UP (back to -100%)
+          overlay.style.transform = 'translateY(-100%)';
+
+          const cleanup = () => {
+            if (document.body.contains(overlay)) {
+              overlay.remove();
+            }
+            this._overlayActive = false;
+            console.log('✅ Overlay exit complete');
+          };
+
+          overlay.addEventListener('transitionend', cleanup, { once: true });
+
+          // Safety timeout
+          setTimeout(() => {
+            if (document.body.contains(overlay)) {
+              console.warn('⚠ Overlay exit timeout - forcing cleanup');
+              cleanup();
+            }
+          }, this._overlayDuration + 500);
+        } else {
+          // No overlay element found but flag was set — just reset
+          this._overlayActive = false;
+        }
+      }
+
+      /**
+       * Précharger du contenu (télécharge sans afficher)
+       */
+      onPreload(data) {
+        console.log('📥 Preloading:', data);
+
+        if (data.type === 'image' && data.src) {
+          this._preloadImage(data.src);
+        } else if (data.type === 'video' && data.src) {
+          this._preloadVideo(data.src);
+        }
+        // colors and text don't need preloading
+      }
+
+      /**
+       * Précharger une image en mémoire
+       */
+      _preloadImage(src) {
+        if (this._preloadCache[src]) {
+          console.log('📥 Image already preloaded:', src);
+          return;
+        }
+        const img = new Image();
+        img.crossOrigin = 'anonymous';
+        img.onload = () => {
+          console.log('✅ Image preloaded:', src);
+          this._preloadCache[src] = { type: 'image', element: img, ready: true };
+        };
+        img.onerror = (err) => {
+          console.error('❌ Image preload failed:', src, err);
+        };
+        img.src = src;
+        // Also add to hidden container to keep browser from garbage-collecting
+        this._preloadContainer.appendChild(img);
+        this._preloadCache[src] = { type: 'image', element: img, ready: false };
+      }
+
+      /**
+       * Précharger une vidéo en mémoire
+       */
+      _preloadVideo(src) {
+        if (this._preloadCache[src]) {
+          console.log('📥 Video already preloaded:', src);
+          return;
+        }
+        const video = document.createElement('video');
+        video.preload = 'auto';
+        video.muted = true;
+        video.playsInline = true;
+        video.crossOrigin = 'anonymous';
+        video.oncanplaythrough = () => {
+          console.log('✅ Video preloaded:', src);
+          this._preloadCache[src] = { type: 'video', element: video, ready: true };
+        };
+        video.onerror = (err) => {
+          console.error('❌ Video preload failed:', src, err);
+        };
+        video.src = src;
+        // Force browser to start downloading
+        video.load();
+        this._preloadContainer.appendChild(video);
+        this._preloadCache[src] = { type: 'video', element: video, ready: false };
+      }
+
+      /**
+       * Afficher une image (utilise le cache si disponible)
+       */
+      displayImage(src) {
+        const cached = this._preloadCache[src];
+        if (cached && cached.ready && cached.type === 'image') {
+          console.log('⚡ Using preloaded image:', src);
+          const img = cached.element.cloneNode();
+          img.style.cssText = 'width:100%;height:100%;object-fit:cover;background:#000;';
+          this.containerEl.innerHTML = '';
+          this.containerEl.appendChild(img);
+        } else {
+          this.containerEl.innerHTML = `<img src="${src}" alt="Content" />`;
+        }
+      }
+
+      /**
+       * Afficher une vidéo (utilise le cache si disponible)
+       */
+      displayVideo(src, duration) {
+        let video;
+        const cached = this._preloadCache[src];
+
+        if (cached && cached.ready && cached.type === 'video') {
+          console.log('⚡ Using preloaded video:', src);
+          // Move the preloaded video from hidden container to display
+          video = cached.element;
+          if (video.parentNode) video.parentNode.removeChild(video);
+          // Clean from cache since we're using it now
+          delete this._preloadCache[src];
+        } else {
+          video = document.createElement('video');
+          video.src = src;
+        }
+
+        video.autoplay = true;
+        video.muted = true;
+        video.playsInline = true;
+        video.loop = !duration;
+        video.style.cssText = 'width:100%;height:100%;object-fit:cover;background:#000;';
+        video.currentTime = 0;
+
+        this.containerEl.innerHTML = '';
+        this.containerEl.appendChild(video);
+        video.play().catch((err) => console.error('Video play failed:', err));
+      }
+
+      /**
+       * Afficher une couleur
+       */
+      displayColor(value) {
+        const div = document.createElement('div');
+        div.className = 'color-bg';
+        div.style.backgroundColor = value;
+        this.containerEl.innerHTML = '';
+        this.containerEl.appendChild(div);
+      }
+
+      /**
+       * Afficher du texte
+       */
+      displayText(value) {
+        const div = document.createElement('div');
+        div.className = 'text-content';
+        div.textContent = value;
+        this.containerEl.innerHTML = '';
+        this.containerEl.appendChild(div);
+      }
+
+      /**
+       * Afficher une image en overlay avec animation volet haut → bas
+       * Le contenu précédent reste visible en dessous pendant l'animation.
+       */
+      displayOverlayImage(src, duration) {
+        // Remove any existing overlay
+        const existing = document.querySelector('.overlay-shutter');
+        if (existing) existing.remove();
+
+        const durationMs = duration || 1000;
+
+        const overlay = document.createElement('div');
+        overlay.className = 'overlay-shutter';
+        overlay.style.setProperty('--shutter-duration', durationMs + 'ms');
+
+        const cached = this._preloadCache[src];
+        let img;
+        if (cached && cached.ready && cached.type === 'image') {
+          console.log('⚡ Using preloaded image for overlay:', src);
+          img = cached.element.cloneNode();
+        } else {
+          img = new Image();
+          img.src = src;
+        }
+        img.style.cssText = 'width:100%;height:100%;object-fit:cover;';
+        img.alt = 'Overlay';
+        overlay.appendChild(img);
+
+        // Append to body (above the display container z-index 1)
+        document.body.appendChild(overlay);
+
+        // Wait for image to load, then animate
+        const startAnimation = () => {
+          console.log('🎥 Starting overlay entry animation (slide down)');
+          // Force reflow to ensure translateY(-100%) is applied
+          void overlay.offsetHeight;
+          // Enable transition and slide down to 0%
+          overlay.classList.add('transitioning');
+          void overlay.offsetHeight;
+          overlay.style.transform = 'translateY(0%)';
+        };
+
+        if (img.complete && img.naturalWidth > 0) {
+          startAnimation();
+        } else {
+          img.onload = startAnimation;
+          img.onerror = () => {
+            console.error('❌ Overlay image failed to load:', src);
+            overlay.remove();
+          };
+        }
+
+        // Mark overlay as active and store duration for exit animation
+        this._overlayActive = true;
+        this._overlayDuration = durationMs;
+
+        // Listen for transition end to confirm entry is complete
+        overlay.addEventListener('transitionend', () => {
+          console.log('✅ Overlay entry animation complete');
+        }, { once: true });
+
+        // Safety fallback: if transition doesn't complete, force state
+        setTimeout(() => {
+          if (document.body.contains(overlay) && overlay.style.transform !== 'translateY(0%)') {
+            console.warn('⚠ Overlay entry timeout - forcing position');
+            overlay.style.transform = 'translateY(0%)';
+          }
+        }, durationMs + 500);
+      }
+
+      /**
+       * Afficher le fallback
+       */
+      showFallback() {
+        console.log('⚠ Showing fallback');
+        try {
+          // stop any playing media
+          const video = this.containerEl.querySelector('video');
+          if (video) {
+            video.pause();
+            video.src = '';
+          }
+        } catch (e) { /* ignore */ }
+        this.displayImage(this.FALLBACK_IMAGE);
+        this.fallbackOverlay.classList.add('active');
+      }
+
+      /**
+       * Activer le timeout fallback (30s sans mise à jour = fallback)
+       */
+      activateFallbackTimeout() {
+        this.clearFallbackTimeout();
+        this.fallbackTimeout = setTimeout(() => {
+          console.log('⏱ Fallback timeout triggered');
+          this.showFallback();
+        }, this.FALLBACK_TIMEOUT);
+      }
+
+      /**
+       * Nettoyer le timeout fallback
+       */
+      clearFallbackTimeout() {
+        if (this.fallbackTimeout) {
+          clearTimeout(this.fallbackTimeout);
+          this.fallbackTimeout = null;
+        }
+      }
+
+      /**
+       * Ping le serveur pour confirmer la connexion et mesurer la latence
+       */
+      ping() {
+        if (this.socket && this.socket.connected) {
+          const timestamp = Date.now();
+          // Send timestamp so server can calculate latency (ping)
+          this.socket.emit('ping-measure', timestamp);
+        }
+      }
+
+      /**
+       * Réponse au ping (basic pong)
+       */
+      onPong() {
+        this._lastPongTime = Date.now();
+        this.updateStatus('connected', 'Connecté ✓');
+      }
+
+      /**
+       * Mettre à jour la barre de statut
+       */
+      updateStatus(state, text) {
+        this.statusBar.className = `status-bar ${state}`;
+        this.statusText.textContent = text;
+        this.debugInfo.textContent = `Device ID: ${this.deviceId} | ${new Date().toLocaleTimeString()}`;
+        // Also reflect connection visually in theme color for some browsers
+        const meta = document.getElementById('themeColorMeta') || document.querySelector('meta[name="theme-color"]');
+        if (meta) meta.setAttribute('content', state === 'connected' ? '#000000' : '#444444');
+      }
+    }
+
+    // Lance le client au chargement
+    window.addEventListener('DOMContentLoaded', () => {
+      new DisplayClient();
+    });
+  </script>
+
+</body>
+
+</html>
